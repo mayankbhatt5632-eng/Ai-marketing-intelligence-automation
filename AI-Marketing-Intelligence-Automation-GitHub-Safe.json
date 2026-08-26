@@ -1,0 +1,205 @@
+{
+  "name": "AI Marketing Intelligence Automation System",
+  "nodes": [
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Growth_Intelligence_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 527851956,
+          "mode": "list",
+          "cachedResultName": "Marketing_Data"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -640,
+        -160
+      ],
+      "id": "950cebfa-f372-4955-b5ec-2038d46425c0",
+      "name": "Get row(s) in sheet"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const spend = Number($json.Spend_INR);\nconst clicks = Number($json.Clicks);\nconst conversions = Number($json.Conversions);\nconst revenue = Number($json.Revenue_INR);\n\nreturn {\n  json: {\n    ...$json,\n\n    CTR: (clicks / spend).toFixed(3),\n    ConversionRate: (conversions / clicks).toFixed(3),\n    CAC: (spend / conversions).toFixed(0),\n    ROI: (revenue / spend).toFixed(2),\n\n    Recommendation:\n      revenue / spend > 1.5\n        ? \"Increase budget\"\n        : revenue / spend > 1\n        ? \"Optimize creatives\"\n        : \"Reduce spend\"\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        -160
+      ],
+      "id": "94ad53d4-e38f-42b5-a001-37fe7c637f0d",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Growth_Intelligence_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1966760073,
+          "mode": "list",
+          "cachedResultName": "Campaign_Insights"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Campaign": "={{$json.Campaign}}\n",
+            "ROI": "={{$json.ROI}}",
+            "Recommendation": "={{$json.Recommendation}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Campaign",
+              "displayName": "Campaign",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ROI",
+              "displayName": "ROI",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Recommendation",
+              "displayName": "Recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -304,
+        -160
+      ],
+      "id": "aa5dec0e-f933-49dc-b924-a7adcb47e59e",
+      "name": "Append row in sheet"
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_EMAIL@example.com",
+        "subject": "AI Marketing Campaign Report",
+        "message": "=<h2>AI Marketing Intelligence Report</h2>\n\n{{ $items().map(item => `\nCampaign: ${item.json.Campaign}<br>\nROI: ${item.json.ROI}<br>\nRecommendation: ${item.json.Recommendation}<br><hr>\n`).join('') }}\n\n<b>Generated Automatically using n8n Workflow Automation</b>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -80,
+        -160
+      ],
+      "id": "1b3aa63b-d413-4b9a-be95-7002411d6cf2",
+      "name": "Send a message",
+      "webhookId": "c54b8733-c564-4aca-a37c-59e389a292a1"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -864,
+        -160
+      ],
+      "id": "5c8e46c2-78c1-475f-99c7-617874f620ed",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "tags": []
+}
